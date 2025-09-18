@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>commodity-namer: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/davidmontoyago/commodity-namer/namer.go (98.4%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">no coverage</span>
+				<span class="cov1">low coverage</span>
+				<span class="cov2">*</span>
+				<span class="cov3">*</span>
+				<span class="cov4">*</span>
+				<span class="cov5">*</span>
+				<span class="cov6">*</span>
+				<span class="cov7">*</span>
+				<span class="cov8">*</span>
+				<span class="cov9">*</span>
+				<span class="cov10">high coverage</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// Package namer allows generating consistent resource names with length limits.
+package namer
+
+import (
+        "fmt"
+        "log/slog"
+        "math"
+        "regexp"
+        "strings"
+)
+
+// Namer provides consistent resource naming with length constraints
+type Namer struct {
+        baseName string
+        // If true, any invalid characters will be replaced with dashes
+        replace bool
+}
+
+// Option is a function that can be used to configure the Namer
+type Option func(*Namer)
+
+// New creates a new Namer instance with the given base name
+func New(baseName string, opts ...Option) Namer <span class="cov10" title="65">{
+        n := Namer{baseName: baseName}
+        for _, opt := range opts </span><span class="cov8" title="33">{
+                opt(&amp;n)
+        }</span>
+
+        <span class="cov10" title="65">return n</span>
+}
+
+// WithReplace replaces periods with dashes
+func WithReplace() Option <span class="cov8" title="33">{
+        return func(n *Namer) </span><span class="cov8" title="33">{
+                n.replace = true
+        }</span>
+}
+
+// NewResourceName generates a consistent resource name with length limits.
+func (e Namer) NewResourceName(resourceName, resourceType string, maxLength int) string <span class="cov10" title="65">{
+        // replace common characters on resource name and type parts
+        if e.replace </span><span class="cov8" title="33">{
+                resourceName, resourceType = applyReplacements(resourceName, resourceType)
+        }</span>
+
+        <span class="cov10" title="65">var name string
+        if resourceType == "" </span><span class="cov3" title="4">{
+                name = fmt.Sprintf("%s-%s", e.baseName, resourceName)
+        }</span> else<span class="cov9" title="61"> {
+                name = fmt.Sprintf("%s-%s-%s", e.baseName, resourceName, resourceType)
+        }</span>
+
+        <span class="cov10" title="65">if len(name) &gt; maxLength </span><span class="cov7" title="18">{
+                surplus := len(name) - maxLength
+                name = e.truncateResourceName(resourceName, resourceType, surplus, maxLength)
+        }</span>
+
+        <span class="cov10" title="65">if ok, err := isValidName(name); !ok </span><span class="cov4" title="6">{
+                slog.Error("Not a valid resource name", "name", name, "error", err)
+                panic("Resource name must start with a letter and end with a letter or digit")</span>
+        }
+
+        <span class="cov9" title="59">return name</span>
+}
+
+// applyReplacements replaces common characters and converts to lowercase
+func applyReplacements(resourceName string, resourceType string) (string, string) <span class="cov8" title="33">{
+        resourceName = strings.ReplaceAll(resourceName, ".", "-")
+        resourceName = strings.ReplaceAll(resourceName, "_", "-")
+        resourceType = strings.ReplaceAll(resourceType, ".", "-")
+        resourceType = strings.ReplaceAll(resourceType, "_", "-")
+        resourceName = strings.ReplaceAll(resourceName, "/", "-")
+        resourceType = strings.ReplaceAll(resourceType, "/", "-")
+        resourceName = strings.ReplaceAll(resourceName, "@", "-")
+        resourceType = strings.ReplaceAll(resourceType, "@", "-")
+        resourceName = strings.ReplaceAll(resourceName, ":", "-")
+        resourceType = strings.ReplaceAll(resourceType, ":", "-")
+
+        // convert to lowercase
+        resourceName = strings.ToLower(resourceName)
+        resourceType = strings.ToLower(resourceType)
+
+        return resourceName, resourceType
+}</span>
+
+// isValidName validates the final name in accord with RFC 1035.
+// See: https://cloud.google.com/compute/docs/naming-resources
+func isValidName(name string) (ok bool, err error) <span class="cov10" title="65">{
+        // validate final name in accord with RFC 1035:
+        // - Must start with a letter
+        // - Can contain letters, digits, and hyphens as interior characters
+        // - Must end with a letter or digit (cannot end with a hyphen)
+        // - Maximum length of 63 characters
+        matched, _ := regexp.MatchString("^[a-z]([-a-z0-9]*[a-z0-9])?$", name)
+        if !matched </span><span class="cov4" title="5">{
+                return false, fmt.Errorf("name must start with a letter and end with a letter or digit")
+        }</span>
+
+        <span class="cov9" title="60">if len(name) &gt; 63 </span><span class="cov1" title="1">{
+                return false, fmt.Errorf("name must be less than 63 characters")
+        }</span>
+
+        <span class="cov9" title="59">return true, nil</span>
+}
+
+// truncateResourceName truncates and handles max length constraints.
+func (e Namer) truncateResourceName(resourceName, resourceType string, surplus, maxLength int) string <span class="cov7" title="18">{
+        mainComponentLength := len(e.baseName)
+        if mainComponentLength &gt; surplus </span><span class="cov4" title="6">{
+                return e.truncateMainComponent(resourceName, resourceType, surplus)
+        }</span>
+
+        <span class="cov6" title="12">return e.proportionalTruncate(resourceName, resourceType, maxLength)</span>
+}
+
+// truncateMainComponent truncates the main component name when it's long enough.
+func (e Namer) truncateMainComponent(resourceName, resourceType string, surplus int) string <span class="cov4" title="6">{
+        truncatedMainComponent := e.baseName[:len(e.baseName)-surplus]
+        truncatedMainComponent = trimTrailingHyphen(truncatedMainComponent)
+
+        if resourceType == "" </span><span class="cov2" title="2">{
+                return fmt.Sprintf("%s-%s", truncatedMainComponent, resourceName)
+        }</span>
+
+        <span class="cov3" title="4">return fmt.Sprintf("%s-%s-%s", truncatedMainComponent, resourceName, resourceType)</span>
+}
+
+// proportionalTruncate applies proportional truncation when main component is too short.
+func (e Namer) proportionalTruncate(resourceName, resourceType string, maxLength int) string <span class="cov6" title="12">{
+        originalLength := len(join(e.baseName, resourceName, resourceType))
+
+        truncateFactorFloat := float64(maxLength) / float64(originalLength)
+        truncateFactor := math.Floor(truncateFactorFloat*100) / 100
+
+        mainComponentLength := int(math.Floor(float64(len(e.baseName)) * truncateFactor))
+        resourceNameLength := int(math.Floor(float64(len(resourceName)) * truncateFactor))
+        resourceTypeLength := int(math.Floor(float64(len(resourceType)) * truncateFactor))
+
+        // Truncate each component and remove trailing hyphens
+        truncatedBaseName := trimTrailingHyphen(e.baseName[:mainComponentLength])
+        truncatedResourceName := trimTrailingHyphen(resourceName[:resourceNameLength])
+        truncatedResourceType := trimTrailingHyphen(resourceType[:resourceTypeLength])
+
+        return join(truncatedBaseName, truncatedResourceName, truncatedResourceType)
+}</span>
+
+// join composes the base name, resource name and resource type in the final format.
+func join(baseName string, resourceName string, resourceType string) string <span class="cov7" title="24">{
+        if resourceType == "" </span><span class="cov0" title="0">{
+                return fmt.Sprintf("%s-%s", baseName, resourceName)
+        }</span>
+
+        <span class="cov7" title="24">return fmt.Sprintf("%s-%s-%s", baseName, resourceName, resourceType)</span>
+}
+
+// trimTrailingHyphen removes trailing hyphens from a string component
+func trimTrailingHyphen(component string) string <span class="cov9" title="42">{
+        for len(component) &gt; 0 &amp;&amp; component[len(component)-1] == '-' </span><span class="cov3" title="3">{
+                component = component[:len(component)-1]
+        }</span>
+
+        <span class="cov9" title="42">return component</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
